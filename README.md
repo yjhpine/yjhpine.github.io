@@ -2,12 +2,6 @@
 
 라운드마다 손님이 찾아오고, 모듈 칩으로 이미지를 만들어 전달하는 오버쿡드형 공장 퍼즐입니다. 생산할 때마다 VRAM이 소모되며, 라운드가 끝나면 효율 점수로 등급이 매겨집니다. 실제 생성형 AI API 없이 브라우저에서 실행됩니다.
 
-## 문서
-
-- 게임 소개 및 설명 (개요·플레이·실행): [`문서/Meowdel_게임소개_및_설명.pdf`](문서/Meowdel_게임소개_및_설명.pdf)
-- 개발 AI 활용 기술 문서 (도구·프롬프트·내역): [`문서/Meowdel_개발_AI_활용_기술문서.pdf`](문서/Meowdel_개발_AI_활용_기술문서.pdf)
-- 상세 기획서: [`기획서/`](기획서/) (`01_개요` ~ `05_개발`)
-
 ## 플레이 링크
 
 GitHub Pages: `https://yjhpine.github.io/`
@@ -28,11 +22,8 @@ GitHub Pages: `https://yjhpine.github.io/`
 
 ## 결과 프리뷰
 
-- 칩 조합에 따라 `public/assets/art/previews/`의 **16장 사진 팩**을 고릅니다.
-- 파일명: `cat-{plain|fairytale}-{hat|no-hat}-{offset|center}-{soft|sharp}.png`
-- QC 도장·품질(lo/mid/hi)은 CSS 오버레이. 이미지 없으면 기존 절차적 프리뷰로 폴백합니다.
-- 플레이스홀더 재생성: `python3 scripts/generate-preview-placeholders.py`
-
+- 칩 조합에 따라 `public/assets/art/previews/`의 16장 사진 팩을 고릅니다.
+- QC 도장·품질(lo/mid/hi)은 CSS 오버레이. 이미지 없으면 절차적 프리뷰로 폴백합니다.
 
 ## 로컬 실행
 
