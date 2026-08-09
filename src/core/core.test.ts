@@ -12,6 +12,7 @@ import {
   computeDeliveryCredits,
   computeUpgradeEffects,
 } from "../data/upgrades";
+import { carrySocketFor, facingUnit, resolveFacingDir } from "../game/carrySocket";
 import { TutorialGuide } from "../game/TutorialGuide";
 import { activateNextRoundForPrep } from "../ui/prepFlow";
 import { isUiBlockingOverlay } from "../ui/overlayGate";
@@ -705,6 +706,29 @@ describe("Overlay input gate", () => {
       prepOpen: false,
       analysisOpen: false,
     })).toBe(true);
+  });
+});
+
+describe("Carry sockets", () => {
+  it("snaps facing vectors to cardinal directions", () => {
+    expect(resolveFacingDir(1, 0)).toBe("right");
+    expect(resolveFacingDir(-1, 0)).toBe("left");
+    expect(resolveFacingDir(0, -1)).toBe("up");
+    expect(resolveFacingDir(0, 1)).toBe("down");
+    // Diagonal prefers horizontal so flipX and socket stay stable.
+    expect(resolveFacingDir(0.7, 0.7)).toBe("right");
+    expect(resolveFacingDir(-0.7, 0.7)).toBe("left");
+    expect(resolveFacingDir(0.3, -0.9)).toBe("up");
+    expect(resolveFacingDir(0, 0, "up")).toBe("up");
+  });
+
+  it("returns fixed attachment offsets per facing socket", () => {
+    expect(carrySocketFor("right", "right")).toEqual({ x: 18, y: -4, behind: false });
+    expect(carrySocketFor("left", "left")).toEqual({ x: -18, y: -4, behind: false });
+    expect(carrySocketFor("up", "right").behind).toBe(true);
+    expect(carrySocketFor("up", "left").x).toBe(-10);
+    expect(carrySocketFor("down", "right").y).toBe(8);
+    expect(facingUnit("up")).toEqual({ x: 0, y: -1 });
   });
 });
 

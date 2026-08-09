@@ -2,6 +2,7 @@
 
 ## 2026-08-09
 
+- X 들여다보기: pause 중에도 window keydown으로 닫기/토글. 휴대 아이템 4방향 소켓(`carrySocket.ts`).
 - 결과 프리뷰 고양이 잘림 보정: 슬라이스 letterbox(~12%)·흰 링 제거, CSS contain, 16장 재생성.
 - 게임 소개·AI 활용 PDF 최신화 (`Meowdel_게임소개_및_설명.pdf` 파일명 통일, 16장 프리뷰·튜토리얼 X·confirm·P2 내역 반영).
 - P2 구조 보완: economy.ts, fxKind+ActionFx, CustomerViews/StationZones/kitchenTypes 추출, UI shell/prep/summary 분리, clear-save·새게임 confirm.

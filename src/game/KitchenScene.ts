@@ -25,6 +25,13 @@ import {
   type InteractTarget,
   type SceneEvents,
 } from "./kitchenTypes";
+import {
+  carrySocketFor,
+  facingUnit,
+  resolveFacingDir,
+  type FacingDir,
+  type HandSide,
+} from "./carrySocket";
 import { StationZones } from "./StationZones";
 import { TutorialGuide } from "./TutorialGuide";
 
@@ -58,8 +65,13 @@ export class KitchenScene extends Phaser.Scene {
   private guideArrow?: Phaser.GameObjects.Image;
   private counterBell?: Phaser.GameObjects.Sprite;
   private interactReady = true;
+  /** Continuous facing used for movement / dash aim. */
   private facingX = 0;
   private facingY = -1;
+  /** Discrete facing for carry sockets (stable while holding diagonals). */
+  private facingDir: FacingDir = "up";
+  /** Last left/right for sprite flip and up/down hand bias. */
+  private handSide: HandSide = "left";
   private dashTimer = 0;
   private dashCooldown = 0;
   private dashDirX = 0;
@@ -204,7 +216,7 @@ export class KitchenScene extends Phaser.Scene {
     this.keyS = keyboard.addKey("S");
     this.keyD = keyboard.addKey("D");
     keyboard.on("keydown-Z", () => { if (!this.isInputBlocked()) this.tryInteract(); });
-    keyboard.on("keydown-X", () => this.eventBus.emit("inspectToggle", undefined));
+    // X inspect is handled on window in UIController so close still works while paused.
     keyboard.on("keydown-C", () => { if (!this.isInputBlocked()) this.tryDash(); });
 
     this.game.events.emit("kitchen-ready", this);
@@ -334,7 +346,16 @@ export class KitchenScene extends Phaser.Scene {
     const moving = this.isMoving || this.dashTimer > 0;
     if (carrying) this.playPlayerAnim(moving ? "player-handle-walk" : "player-handle-idle");
     else this.playPlayerAnim(moving ? "player-walk" : "player-idle");
-    this.playerSprite.setFlipX(this.facingX > 0);
+    this.playerSprite.setFlipX(this.handSide === "right");
+  }
+
+  private applyFacing(x: number, y: number): void {
+    this.facingX = x;
+    this.facingY = y;
+    this.facingDir = resolveFacingDir(x, y, this.facingDir);
+    if (this.facingDir === "left" || this.facingDir === "right") {
+      this.handSide = this.facingDir;
+    }
   }
 
   private tryDash(): void {
@@ -344,11 +365,13 @@ export class KitchenScene extends Phaser.Scene {
       const len = Math.hypot(input.x, input.y);
       this.dashDirX = input.x / len;
       this.dashDirY = input.y / len;
-      this.facingX = this.dashDirX;
-      this.facingY = this.dashDirY;
+      this.applyFacing(this.dashDirX, this.dashDirY);
     } else {
-      this.dashDirX = this.facingX;
-      this.dashDirY = this.facingY;
+      const unit = facingUnit(this.facingDir);
+      this.dashDirX = unit.x;
+      this.dashDirY = unit.y;
+      this.facingX = unit.x;
+      this.facingY = unit.y;
     }
     this.dashTimer = DASH_DURATION;
     this.dashCooldown = DASH_COOLDOWN;
@@ -384,8 +407,7 @@ export class KitchenScene extends Phaser.Scene {
       const input = this.readMoveInput();
       if (input.x === 0 && input.y === 0) return;
       const len = Math.hypot(input.x, input.y);
-      this.facingX = input.x / len;
-      this.facingY = input.y / len;
+      this.applyFacing(input.x / len, input.y / len);
       const speed = SPEED * (1 + this.upgrades.moveSpeedBonus);
       vx = this.facingX * speed * dt;
       vy = this.facingY * speed * dt;
@@ -425,8 +447,9 @@ export class KitchenScene extends Phaser.Scene {
         this.eventBus.emit("notice", { message: this.tutorialGuide.getHint(), tone: "info" });
         return;
       }
-      const dropX = Phaser.Math.Clamp(this.player.x + this.facingX * 28, 40, MAP_W - 40);
-      const dropY = Phaser.Math.Clamp(this.player.y + this.facingY * 28, 100, MAP_H - 40);
+      const drop = facingUnit(this.facingDir);
+      const dropX = Phaser.Math.Clamp(this.player.x + drop.x * 28, 40, MAP_W - 40);
+      const dropY = Phaser.Math.Clamp(this.player.y + drop.y * 28, 100, MAP_H - 40);
       result = this.session.dropToFloor(dropX, dropY);
     } else {
       // Nothing nearby and empty hands: no error FX (only wrong-target interactions react).
@@ -819,17 +842,12 @@ export class KitchenScene extends Phaser.Scene {
     this.carryIcon.setTexture(carrySpriteKey(carry)).setVisible(true);
     this.carryIcon.setScale(1.25);
 
-    // Hold at hand/front of body, not above the head.
-    const facingSide = this.facingX !== 0 ? Math.sign(this.facingX) : (this.playerSprite.flipX ? 1 : -1);
-    let x = facingSide * 18;
-    let y = -4;
-    if (Math.abs(this.facingY) > Math.abs(this.facingX)) {
-      x = facingSide * 14;
-      y = this.facingY > 0 ? 6 : -12;
-    }
-    this.carryIcon.setPosition(x, y);
-    // Always draw the held item above the player sprite.
-    this.player.bringToTop(this.carryIcon);
+    const socket = carrySocketFor(this.facingDir, this.handSide);
+    this.carryIcon.setPosition(socket.x, socket.y);
+    if (socket.behind) this.player.sendToBack(this.carryIcon);
+    else this.player.bringToTop(this.carryIcon);
+    // Sprite must stay above the icon when icon is behind; container order is list order.
+    if (socket.behind) this.player.bringToTop(this.playerSprite);
   }
 
   private drawFloor(): void {

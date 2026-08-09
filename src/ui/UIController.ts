@@ -109,10 +109,20 @@ export class UIController {
   private onGlobalKeyDown(event: KeyboardEvent): void {
     if (event.repeat) return;
     const isZ = event.code === "KeyZ" || event.key === "z" || event.key === "Z";
-    if (!isZ) return;
-    if (!this.analysisOpen) return;
-    event.preventDefault();
-    this.closeAnalysis();
+    const isX = event.code === "KeyX" || event.key === "x" || event.key === "X";
+
+    // Analysis close: scene may be paused, so Phaser keys do not fire.
+    if (isZ && this.analysisOpen) {
+      event.preventDefault();
+      this.closeAnalysis();
+      return;
+    }
+
+    // Inspect open/close via window so X still works while the kitchen scene is paused.
+    if (isX) {
+      event.preventDefault();
+      this.toggleInspect();
+    }
   }
 
   private startRound(fresh: boolean): void {
@@ -283,7 +293,7 @@ export class UIController {
         <p class="inspect-eyebrow">손님 프롬프트</p>
         <h2>주문서 확인</h2>
         <blockquote class="inspect-prompt">“${escapeHtml(carry.prompt)}”</blockquote>
-        <p class="inspect-hint">필요한 칩만 꽂아 VRAM을 아끼세요.</p>`;
+        <p class="inspect-hint">필요한 칩만 꽂아 VRAM을 아끼세요. · X로 닫기</p>`;
       return;
     }
     if (carry.kind === "product") {
