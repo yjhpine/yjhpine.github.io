@@ -2,6 +2,7 @@
 
 ## 2026-08-09
 
+- 결과 프리뷰 고양이 잘림 보정: 슬라이스 letterbox(~12%)·흰 링 제거, CSS contain, 16장 재생성.
 - P2 구조 보완: economy.ts, fxKind+ActionFx, CustomerViews/StationZones/kitchenTypes 추출, UI shell/prep/summary 분리, clear-save·새게임 confirm.
 
 ## 2026-08-08

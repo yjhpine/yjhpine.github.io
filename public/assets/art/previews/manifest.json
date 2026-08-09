@@ -1,6 +1,7 @@
 {
   "count": 16,
   "size": 256,
+  "padRatio": 0.12,
   "source": "public/assets/art/previews/_source/ChatGPT Image 2026년 8월 8일 오후 06_26_52.png",
   "mapping": {
     "rows": [
@@ -48,7 +49,7 @@
       }
     ]
   },
-  "note": "QC stamp + quality band remain CSS overlays.",
+  "note": "QC stamp + quality band remain CSS overlays. Cells are letterboxed with margin so subjects are not edge-clipped.",
   "assets": [
     {
       "key": "cat-plain-no-hat-offset-soft",

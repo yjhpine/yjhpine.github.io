@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-08-09 (프리뷰 고양이 잘림 보정)
+
+- 16장 프리뷰는 소스 타일이 타이트하게 잡혀 있으므로, 슬라이스 시 **~12% letterbox**로 여백을 두고 장면색으로 채운다.
+- 거터/흰 프레임은 mostly-white 행·열로 제거한다 (흰 링 잔존 방지).
+- 표시 CSS는 `object-fit: contain` + 사진 프레임 정사각 유지. `cover`/강제 min-height로 가장자리를 잘라내지 않는다.
+
 ## 2026-08-09 (P2 구조 보완)
 
 - KitchenScene/UIController를 전면 재작성하지 않고 책임 모듈로 1차 추출한다 (`ActionFx`, `CustomerViews`, `StationZones`, `kitchenTypes`, `shellHtml`, `prepShopView`, `roundSummaryView`).

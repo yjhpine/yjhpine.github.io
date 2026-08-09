@@ -143,18 +143,25 @@ dt { color: #7fb9d3; font-size: .68rem; font-weight: 800; } dd { margin: 4px 0 0
   isolation: isolate;
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
 }
+.preview.preview--photo {
+  min-height: 0;
+  aspect-ratio: 1 / 1;
+  background: #faf6ef;
+}
 .preview.placeholder { display: grid; place-items: center; color: #68899b; background: #d8e6e9; border-style: dashed; }
 
 /* 16-image photo pack: soft/sharp baked into PNG; QC + quality band stay as overlays. */
 .preview-photo {
   display: none;
   width: 100%;
+  height: 100%;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
-  image-rendering: pixelated;
+  object-fit: contain;
+  object-position: center;
+  image-rendering: auto;
   position: relative;
   z-index: 1;
-  background: #d8c4a0;
+  background: #faf6ef;
 }
 .preview-procedural {
   display: none;
@@ -397,7 +404,8 @@ dt { color: #7fb9d3; font-size: .68rem; font-weight: 800; } dd { margin: 4px 0 0
 .inspect-card h2 { margin: 0 0 14px; font-size: 1.35rem; }
 .inspect-prompt { margin: 0 0 16px; padding: 16px 18px; border-left: 4px solid #f7d047; border-radius: 0 12px 12px 0; background: #ffe9c4; color: #3e2a18; font-size: 1.25rem; font-weight: 700; line-height: 1.45; }
 .inspect-hint { margin: 14px 0 0; color: #7a5534; font-size: .82rem; }
-.inspect-card .preview { min-height: 220px; border: 4px solid #fff; box-shadow: 0 2px 0 #c49a6c; background: #faf6ef; }
+.inspect-card .preview { min-height: 0; border: 4px solid #fff; box-shadow: 0 2px 0 #c49a6c; background: #faf6ef; }
+.inspect-card .preview.preview--photo { min-height: 0; }
 .inspect-card .preview-stage { margin-bottom: 4px; }
 .inspect-card .score-grid { margin-top: 10px; }
 .upgrade-shop-card { width: min(560px, 100%); }
