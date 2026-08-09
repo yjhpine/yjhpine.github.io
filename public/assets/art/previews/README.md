@@ -19,6 +19,7 @@ Prepared from the ChatGPT 4×4 sheet via `scripts/slice-preview-sheet.py`.
 | 3 | center | sharp |
 
 Soft variants get a light blur so soft/sharp stays readable in-game.
+Each tile is letterboxed (~12% margin) so ears/hats are not flush against the frame.
 
 ## Filenames
 
