@@ -79,10 +79,14 @@ export interface DeliveryRewardBreakdown {
   total: number;
 }
 
+/** Visual feedback kind for Phaser FX — independent of localized message copy. */
+export type KitchenFxKind = "pickup" | "insert" | "produce-start" | "error" | "deliver" | "none";
+
 export interface KitchenActionResult {
   ok: boolean;
   message?: string;
   tone?: "error" | "info" | "success";
+  fxKind?: KitchenFxKind;
   delivered?: {
     customerId: string;
     reward: number;

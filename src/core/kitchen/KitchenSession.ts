@@ -23,6 +23,7 @@ import {
   type FloorItem,
   type InputStation,
   type KitchenActionResult,
+  type KitchenFxKind,
   type OutputStation,
   type RoundStats,
 } from "./types";
@@ -192,7 +193,7 @@ export class KitchenSession {
     if (customer.orderTaken) return fail("이미 이 손님의 주문서를 가져갔습니다.");
     customer.orderTaken = true;
     this.carry = { kind: "order", orderId: customer.orderId, customerId: customer.id, prompt: customer.prompt };
-    return ok("주문서를 집어 들었습니다. X로 요청을 다시 확인할 수 있습니다.", "info");
+    return ok("주문서를 집어 들었습니다. X로 요청을 다시 확인할 수 있습니다.", "info", "pickup");
   }
 
   interactInput(): KitchenActionResult {
@@ -200,12 +201,12 @@ export class KitchenSession {
       if (this.input.order) return fail("입력기에 이미 주문서가 있습니다.");
       this.input.order = this.carry;
       this.carry = emptyCarry();
-      return ok("주문서를 입력기에 넣었습니다.", "info");
+      return ok("주문서를 입력기에 넣었습니다.", "info", "insert");
     }
     if (this.carry.kind === "none" && this.input.order) {
       this.carry = this.input.order;
       this.input.order = null;
-      return ok("입력기에서 주문서를 다시 집었습니다.", "info");
+      return ok("입력기에서 주문서를 다시 집었습니다.", "info", "pickup");
     }
     if (this.carry.kind === "none") return fail("넣을 주문서가 없습니다.");
     return fail("입력기에는 주문서만 넣을 수 있습니다.");
@@ -218,7 +219,7 @@ export class KitchenSession {
     this.carry = { kind: "moduleChip", moduleId };
     this.shelfModuleIds = this.shelfModuleIds.filter((id) => id !== moduleId);
     const cost = modulesById.get(moduleId)?.vramCost ?? 0;
-    return ok(`모듈 칩을 집었습니다. (VRAM ${cost}) 빈 슬롯에 꽂으세요.`, "info");
+    return ok(`모듈 칩을 집었습니다. (VRAM ${cost}) 빈 슬롯에 꽂으세요.`, "info", "pickup");
   }
 
   dropToFloor(x: number, y: number): KitchenActionResult {
@@ -228,7 +229,7 @@ export class KitchenSession {
     const item = this.carry;
     this.carry = emptyCarry();
     this.floorItems.push({ id: `floor-${this.floorSequence}`, x, y, item });
-    return ok(`${carryObjectLabel(item.kind)} 바닥에 내려놓았습니다.`, "info");
+    return ok(`${carryObjectLabel(item.kind)} 바닥에 내려놓았습니다.`, "info", "none");
   }
 
   pickUpFromFloor(floorItemId: string): KitchenActionResult {
@@ -239,7 +240,7 @@ export class KitchenSession {
     const [floorItem] = this.floorItems.splice(index, 1);
     if (!floorItem) return fail("바닥에 집힐 물건이 없습니다.");
     this.carry = floorItem.item;
-    return ok(`바닥에서 ${carryObjectLabel(floorItem.item.kind)} 집었습니다.`, "info");
+    return ok(`바닥에서 ${carryObjectLabel(floorItem.item.kind)} 집었습니다.`, "info", "pickup");
   }
 
   interactSlot(index: number): KitchenActionResult {
@@ -252,16 +253,16 @@ export class KitchenSession {
         const previous = current;
         this.slots[index] = this.carry.moduleId;
         this.carry = { kind: "moduleChip", moduleId: previous };
-        return ok(`모듈 칩을 바꿨습니다. 이번 생산 VRAM ${this.getSlotVramPreview()}`, "info");
+        return ok(`모듈 칩을 바꿨습니다. 이번 생산 VRAM ${this.getSlotVramPreview()}`, "info", "insert");
       }
       this.slots[index] = this.carry.moduleId;
       this.carry = emptyCarry();
-      return ok(`모듈 칩을 슬롯에 꽂았습니다. 이번 생산 VRAM ${this.getSlotVramPreview()}`, "info");
+      return ok(`모듈 칩을 슬롯에 꽂았습니다. 이번 생산 VRAM ${this.getSlotVramPreview()}`, "info", "insert");
     }
     if (this.carry.kind === "none" && current) {
       this.slots[index] = null;
       this.carry = { kind: "moduleChip", moduleId: current };
-      return ok("슬롯에서 모듈 칩을 뺐습니다.", "info");
+      return ok("슬롯에서 모듈 칩을 뺐습니다.", "info", "pickup");
     }
     if (this.carry.kind === "none") return fail("꽂을 모듈 칩이 없습니다.");
     return fail("모듈 칩만 슬롯에 꽂을 수 있습니다.");
@@ -288,6 +289,7 @@ export class KitchenSession {
         ? `생산 시작… VRAM +${this.pendingSpend} (예산 초과! 속도 ${slowdown.toFixed(1)}x)`
         : `생산 시작… VRAM +${this.pendingSpend}`,
       over > 0 ? "error" : "info",
+      "produce-start",
     );
   }
 
@@ -296,7 +298,7 @@ export class KitchenSession {
     if (!this.output.product) return fail("출구에 완성품이 없습니다.");
     this.carry = this.output.product;
     this.output.product = null;
-    return ok("완성 이미지를 집었습니다. X로 확인하고 손님에게 전달하세요.", "info");
+    return ok("완성 이미지를 집었습니다. X로 확인하고 손님에게 전달하세요.", "info", "pickup");
   }
 
   deliverToCustomer(customerId: string): KitchenActionResult {
@@ -322,6 +324,7 @@ export class KitchenSession {
     const result: KitchenActionResult = {
       ok: product.evaluation.passed,
       tone: product.evaluation.passed ? "success" : "error",
+      fxKind: "deliver",
       message: product.evaluation.passed
         ? `납품 성공! +${reward} 크레딧`
         : "조건 미달 납품… +0 크레딧",
@@ -462,10 +465,14 @@ function carryObjectLabel(kind: "order" | "moduleChip" | "product"): string {
   return "이미지를";
 }
 
-function ok(message: string, tone: "info" | "success" | "error" = "info"): KitchenActionResult {
-  return { ok: true, message, tone };
+function ok(
+  message: string,
+  tone: "info" | "success" | "error" = "info",
+  fxKind: KitchenFxKind = "none",
+): KitchenActionResult {
+  return { ok: true, message, tone, fxKind };
 }
 
 function fail(message: string): KitchenActionResult {
-  return { ok: false, message, tone: "error" };
+  return { ok: false, message, tone: "error", fxKind: "error" };
 }
