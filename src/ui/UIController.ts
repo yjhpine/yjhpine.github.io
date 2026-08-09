@@ -1,18 +1,22 @@
 import Phaser from "phaser";
 import { KitchenSession } from "../core/kitchen/KitchenSession";
 import { RoundScoreService, type RoundScoreBreakdown } from "../core/kitchen/RoundScoreService";
-import type { CarryItem, RoundStats } from "../core/kitchen/types";
+import type { RoundStats } from "../core/kitchen/types";
 import { SaveService } from "../core/save/SaveService";
 import { ProgressionService } from "../core/progression/ProgressionService";
 import { modulesById } from "../data/modules";
 import { ordersById } from "../data/orders";
 import { rounds, roundsById } from "../data/rounds";
+import { REPLAY_CREDIT_FACTOR } from "../data/economy";
 import type { UpgradeId } from "../data/upgrades";
 import { KitchenScene } from "../game/KitchenScene";
 import { orderAnalysisRows, productAnalysisRows } from "./analysisView";
 import { activateNextRoundForPrep } from "./prepFlow";
 import { isUiBlockingOverlay } from "./overlayGate";
+import { renderPrepShop } from "./prepShopView";
+import { applyRoundSummary } from "./roundSummaryView";
 import { renderPreview } from "./renderPreview";
+import { carryIconSrc, carryLabel, escapeHtml, shell } from "./shellHtml";
 
 export class UIController {
   private readonly saveService = new SaveService();
@@ -69,7 +73,10 @@ export class UIController {
   }
 
   private bindDom(): void {
-    this.byId<HTMLButtonElement>("start-game").addEventListener("click", () => this.startRound(true));
+    this.byId<HTMLButtonElement>("start-game").addEventListener("click", () => {
+      if (!window.confirm("새 게임을 시작할까요? 현재 저장(크레딧·업그레이드·라운드 진행)이 초기화됩니다.")) return;
+      this.startRound(true);
+    });
     this.byId<HTMLButtonElement>("continue-game").addEventListener("click", () => this.openPrep());
     this.byId<HTMLButtonElement>("next-round").addEventListener("click", () => this.advanceToPrep());
     this.byId<HTMLButtonElement>("clear-save").addEventListener("click", () => this.clearSave());
@@ -338,28 +345,12 @@ export class UIController {
   }
 
   private renderPrep(): void {
-    const round = roundsById.get(this.progression.currentRoundId)!;
-    this.byId("prep-round-title").textContent = round.title;
-    this.byId("prep-round-summary").textContent =
-      `목표 손님 ${round.targetCustomers}명 · VRAM 예산 ${round.vramBudget}`;
-    this.byId("prep-credits").textContent = `${this.progression.credits} C`;
-    this.byId("prep-shop-list").innerHTML = this.progression.shopCatalog().map((row) => {
-      const levelText = row.maxLevel > 1 ? `Lv.${row.level}/${row.maxLevel}` : (row.level >= 1 ? "보유" : "미보유");
-      let action = "";
-      if (row.level >= row.maxLevel) {
-        action = `<button class="secondary" type="button" disabled>최대 레벨</button>`;
-      } else {
-        const canAfford = (row.nextPrice ?? 0) <= this.progression.credits;
-        action = `<button class="primary" type="button" data-upgrade-id="${row.id}" ${canAfford ? "" : "disabled"}>${row.nextPrice} C</button>`;
-      }
-      return `<article class="upgrade-row">
-        <div>
-          <b>${escapeHtml(row.displayName)} <small>${levelText}</small></b>
-          <p>${escapeHtml(row.description)}</p>
-        </div>
-        ${action}
-      </article>`;
-    }).join("");
+    renderPrepShop({
+      roundTitle: this.byId("prep-round-title"),
+      roundSummary: this.byId("prep-round-summary"),
+      credits: this.byId("prep-credits"),
+      shopList: this.byId("prep-shop-list"),
+    }, this.progression);
   }
 
   private purchaseUpgrade(id: UpgradeId): void {
@@ -442,7 +433,7 @@ export class UIController {
       this.progression.completeActiveRound(score.total, score.creditReward);
     } else {
       this.progression.recordBestScore(stats.roundId, score.total);
-      this.progression.addCredits(Math.floor(score.creditReward * 0.5));
+      this.progression.addCredits(Math.floor(score.creditReward * REPLAY_CREDIT_FACTOR));
     }
     this.saveService.save(this.progression);
     this.renderMenu();
@@ -451,33 +442,11 @@ export class UIController {
 
   private showRoundSummary(stats: RoundStats, score: RoundScoreBreakdown): void {
     this.roundSummaryOpen = true;
-    const next = this.progression.nextRoundId();
-    const isTutorial = !!roundsById.get(stats.roundId)?.isTutorial;
-    if (isTutorial) {
-      this.byId("round-summary-body").innerHTML = `
-        <p class="inspect-eyebrow">튜토리얼</p>
-        <h2>튜토리얼 완료!</h2>
-        <p class="inspect-hint">조작을 익혔습니다. 본 라운드에서 손님을 응대해 보세요.</p>
-        <div class="result-summary success"><b>보상 +${score.creditReward} 크레딧</b><span>다음으로 라운드 1이 열립니다.</span></div>`;
-      this.byId<HTMLButtonElement>("next-round").hidden = !next;
-      this.byId<HTMLButtonElement>("next-round").textContent = next ? "준비 타임 →" : "완료";
-      this.byId("round-summary-modal").classList.remove("is-hidden");
-      this.scene?.scene.pause();
-      return;
-    }
-    this.byId("round-summary-body").innerHTML = `
-      <p class="inspect-eyebrow">라운드 정산</p>
-      <h2>등급 ${score.grade} · ${score.total}점</h2>
-      <ul class="score-list">
-        <li><span>납품 성공</span><b>${stats.passedDeliveries}/${stats.targetCustomers}</b><em>+${score.deliveryScore}</em></li>
-        <li><span>VRAM 효율</span><b>${stats.vramUsed} / 이상적 ${score.idealVram}</b><em>+${score.efficiencyScore}</em></li>
-        <li><span>이탈 방어</span><b>이탈 ${stats.leftCustomers}</b><em>+${score.retentionScore}</em></li>
-        <li><span>예산 준수</span><b>${stats.vramUsed}/${stats.vramBudget}${score.overBudget ? ` (초과 ${score.overBudget})` : ""}</b><em>+${score.budgetScore}</em></li>
-      </ul>
-      <div class="result-summary success"><b>보상 +${score.creditReward} 크레딧</b><span>최적 파이프라인일수록 VRAM 효율 점수가 올라갑니다.</span></div>`;
-    this.byId<HTMLButtonElement>("next-round").hidden = !next;
-    this.byId<HTMLButtonElement>("next-round").textContent = next ? "준비 타임 →" : "모든 라운드 완료";
-    this.byId("round-summary-modal").classList.remove("is-hidden");
+    applyRoundSummary({
+      body: this.byId("round-summary-body"),
+      nextButton: this.byId<HTMLButtonElement>("next-round"),
+      modal: this.byId("round-summary-modal"),
+    }, stats, score, this.progression.nextRoundId());
     this.scene?.scene.pause();
   }
 
@@ -509,6 +478,7 @@ export class UIController {
   }
 
   private clearSave(): void {
+    if (!window.confirm("저장을 초기화할까요? 크레딧·업그레이드·라운드 진행이 모두 지워집니다.")) return;
     this.saveService.clear();
     this.progression = ProgressionService.createDefault();
     this.session = undefined;
@@ -543,13 +513,6 @@ export class UIController {
   }
 }
 
-function carryLabel(carry: CarryItem): string {
-  if (carry.kind === "none") return "손: 비움";
-  if (carry.kind === "order") return "주문서 (X)";
-  if (carry.kind === "moduleChip") return modulesById.get(carry.moduleId)?.displayName ?? "칩";
-  return "폴라로이드 (X)";
-}
-
 function bindPreviewPhotoFallbacks(root: HTMLElement): void {
   root.querySelectorAll<HTMLImageElement>("img.preview-photo[data-fallback]").forEach((img) => {
     const frame = img.closest(".preview");
@@ -560,104 +523,4 @@ function bindPreviewPhotoFallbacks(root: HTMLElement): void {
     img.addEventListener("error", showProcedural, { once: true });
     if (img.complete && img.naturalWidth === 0) showProcedural();
   });
-}
-
-function carryIconSrc(carry: CarryItem): string | null {
-  if (carry.kind === "order") return "/assets/art/items/item_order.png";
-  if (carry.kind === "product") return "/assets/art/items/item_product.png";
-  if (carry.kind === "moduleChip") return modulesById.get(carry.moduleId)?.iconKey ?? null;
-  return null;
-}
-
-function escapeHtml(value: string): string {
-  return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
-}
-
-function shell(): string {
-  return `<main class="app-shell">
-  <section id="menu-screen" class="menu-screen">
-    <div class="brand-chip">MEOWDEL</div>
-    <h1>Meowdel</h1>
-    <p class="hero-copy">라운드마다 손님을 응대하고<br>VRAM을 아끼며 최적 파이프라인을 만드세요</p>
-    <p id="menu-progress" class="menu-progress"></p>
-    <div class="menu-actions">
-      <button id="start-game" class="primary">새 게임 시작</button>
-      <button id="continue-game" class="secondary">이어서 하기</button>
-    </div>
-    <p class="menu-note">WASD 이동 · Z 상호작용 · C 대시 · X 확인 · 업그레이드는 라운드 시작 전 준비 타임</p>
-  </section>
-  <section id="game-screen" class="game-screen is-hidden">
-    <header class="topbar">
-      <div>
-        <span class="brand-chip small">MEOWDEL</span>
-        <span id="order-step" class="order-step">1 / 7</span>
-      </div>
-      <div class="top-actions">
-        <span id="credits" class="credits">0 C</span>
-        <span id="waiting-count" class="factory-status">손님 0/3</span>
-        <span id="vram-status" class="factory-status vram-status">VRAM 0/24</span>
-        <span id="vram-preview" class="factory-status">이번 생산 0</span>
-        <span id="carry-status" class="factory-status carry-status">
-          <img id="carry-icon" class="carry-icon is-hidden" alt="" width="22" height="22" />
-          <span id="carry-label">손: 비움</span>
-        </span>
-        <button id="reset-line" class="ghost">라인 비우기</button>
-        <button id="clear-save" class="ghost danger">저장 초기화</button>
-        <button id="back-to-menu" class="ghost">메뉴</button>
-      </div>
-    </header>
-    <div class="game-layout kitchen-layout kitchen-layout--wide">
-      <aside class="left-panel panel">
-        <div class="panel-heading"><span>현재 라운드</span><small>해금 모듈 칩</small></div>
-        <h2 id="order-title" class="side-title"></h2>
-        <p id="order-request" class="side-copy"></p>
-        <p id="tutorial-message" class="tutorial-message side-tutorial"></p>
-        <ul id="shelf-guide" class="shelf-guide"></ul>
-      </aside>
-      <section class="factory-column">
-        <div id="game-canvas" class="game-canvas" aria-label="주방 공장 공간"></div>
-        <p class="canvas-help">WASD 이동 · Z 상호작용 · C 대시 · X 들여다보기 · 업그레이드는 준비 타임</p>
-      </section>
-    </div>
-  </section>
-  <div id="inspect-modal" class="inspect-modal is-hidden" role="dialog" aria-modal="true" aria-label="들여다보기">
-    <div class="inspect-card">
-      <button id="inspect-close" class="ghost inspect-close" type="button">닫기 (X)</button>
-      <div id="inspect-body"></div>
-    </div>
-  </div>
-  <div id="prep-modal" class="inspect-modal is-hidden" role="dialog" aria-modal="true" aria-label="준비 타임">
-    <div class="inspect-card upgrade-shop-card prep-card">
-      <p class="inspect-eyebrow">준비 타임</p>
-      <h2>공장 업그레이드</h2>
-      <p id="prep-round-title" class="prep-round-title"></p>
-      <p id="prep-round-summary" class="prep-round-summary"></p>
-      <p class="upgrade-shop-balance">보유 크레딧 <b id="prep-credits">0 C</b></p>
-      <div id="prep-shop-list" class="upgrade-shop-list"></div>
-      <button id="prep-start" class="primary next-round-btn" type="button">라운드 시작 →</button>
-    </div>
-  </div>
-  <div id="analysis-modal" class="inspect-modal is-hidden" role="dialog" aria-modal="true" aria-label="분석기">
-    <div class="inspect-card">
-      <button id="analysis-close" class="ghost inspect-close" type="button">닫기 (Z)</button>
-      <div id="analysis-body"></div>
-    </div>
-  </div>
-  <div id="round-summary-modal" class="inspect-modal is-hidden" role="dialog" aria-modal="true" aria-label="라운드 정산">
-    <div class="inspect-card">
-      <button id="round-summary-close" class="ghost inspect-close" type="button">닫기</button>
-      <div id="round-summary-body"></div>
-      <button id="next-round" class="primary next-round-btn">준비 타임 →</button>
-    </div>
-  </div>
-  <div id="unlock-tutorial" class="unlock-tutorial is-hidden" role="dialog" aria-modal="true" aria-label="새 모듈 해금">
-    <div class="unlock-tutorial-card">
-      <p class="inspect-eyebrow">새 모듈 해금</p>
-      <h2>이번 라운드 새 칩</h2>
-      <div id="unlock-tutorial-body" class="unlock-tutorial-body"></div>
-      <button id="unlock-tutorial-ok" class="primary" type="button">알겠어요</button>
-    </div>
-  </div>
-  <div id="toast" class="toast" role="status"></div>
-</main>`;
 }

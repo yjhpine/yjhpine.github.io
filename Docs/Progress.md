@@ -1,5 +1,9 @@
 # Progress
 
+## 2026-08-09
+
+- P2 구조 보완: economy.ts, fxKind+ActionFx, CustomerViews/StationZones/kitchenTypes 추출, UI shell/prep/summary 분리, clear-save·새게임 confirm.
+
 ## 2026-08-08
 
 - 개발 AI 활용 기술 문서 PDF 추가 (`문서/Meowdel_개발_AI_활용_기술문서.pdf`: Cursor / ChatGPT 시트 / Aseprite MCP / 미사용 경계).

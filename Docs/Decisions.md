@@ -1,5 +1,12 @@
 # Decisions
 
+## 2026-08-09 (P2 구조 보완)
+
+- KitchenScene/UIController를 전면 재작성하지 않고 책임 모듈로 1차 추출한다 (`ActionFx`, `CustomerViews`, `StationZones`, `kitchenTypes`, `shellHtml`, `prepShopView`, `roundSummaryView`).
+- FX는 `KitchenActionResult.fxKind`로만 분기한다. 한국어 메시지 substring 매칭은 폐기.
+- 경제 상수는 `src/data/economy.ts`로 이관하되 **수치는 동일** (재밸런스 없음).
+- 저장 초기화·새 게임 시작은 `window.confirm` 확인 후 진행한다.
+
 ## 2026-08-08 (개발 AI 활용 기술 문서)
 
 - 제출용으로 **개발 과정에서 쓴 AI 도구·프롬프트·활용 내역**을 PDF로 고정한다.

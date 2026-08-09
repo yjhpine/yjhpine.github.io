@@ -130,34 +130,14 @@ export function computeUpgradeEffects(levels: Record<string, number>): UpgradeEf
   return effects;
 }
 
-/** Delivery credit table from the upgrade design doc. */
-export const DELIVERY_SUCCESS_CREDIT = 100;
-export const DELIVERY_PERFECT_BONUS = 50;
-export const DELIVERY_PATIENCE_BONUS = 20;
-
-export interface DeliveryCreditBreakdown {
-  success: number;
-  perfect: number;
-  patience: number;
-  total: number;
-}
-
-/**
- * Delivery credits: fail = 0.
- * Pass → success +100 and pass bonus +50; patience ≥50% → +20.
- */
-export function computeDeliveryCredits(options: {
-  passed: boolean;
-  patienceRatio: number;
-}): DeliveryCreditBreakdown {
-  if (!options.passed) {
-    return { success: 0, perfect: 0, patience: 0, total: 0 };
-  }
-  const success = DELIVERY_SUCCESS_CREDIT;
-  const perfect = DELIVERY_PERFECT_BONUS;
-  const patience = options.patienceRatio >= 0.5 ? DELIVERY_PATIENCE_BONUS : 0;
-  return { success, perfect, patience, total: success + perfect + patience };
-}
+/** Re-export delivery economy helpers for existing import sites. */
+export {
+  DELIVERY_SUCCESS_CREDIT,
+  DELIVERY_PERFECT_BONUS,
+  DELIVERY_PATIENCE_BONUS,
+  computeDeliveryCredits,
+  type DeliveryCreditBreakdown,
+} from "./economy";
 
 /** Condition labels for analyzers — never reveal chip module names. */
 export const TAG_CONDITION_LABELS: Record<string, string> = {

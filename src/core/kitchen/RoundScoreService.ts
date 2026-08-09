@@ -1,3 +1,9 @@
+import {
+  GRADE_CREDIT_BONUS,
+  GRADE_THRESHOLDS,
+  PER_PASS_SETTLEMENT,
+  SCORE_WEIGHTS,
+} from "../../data/economy";
 import { modulesById } from "../../data/modules";
 import { ordersById } from "../../data/orders";
 import type { GenerationTag } from "../types";
@@ -48,16 +54,18 @@ export class RoundScoreService {
 
   score(stats: RoundStats, baseReward: number): RoundScoreBreakdown {
     const target = Math.max(1, stats.targetCustomers);
-    const deliveryScore = 40 * (stats.passedDeliveries / target);
+    const deliveryScore = SCORE_WEIGHTS.delivery * (stats.passedDeliveries / target);
     const idealVram = this.idealVramForOrders(stats.assignedOrderIds);
     const efficiency = Math.max(0, Math.min(1, idealVram / Math.max(stats.vramUsed, 1)));
-    const efficiencyScore = 40 * efficiency;
-    const retentionScore = 10 * (1 - stats.leftCustomers / target);
+    const efficiencyScore = SCORE_WEIGHTS.efficiency * efficiency;
+    const retentionScore = SCORE_WEIGHTS.retention * (1 - stats.leftCustomers / target);
     const overBudget = Math.max(0, stats.vramUsed - stats.vramBudget);
-    const budgetScore = overBudget <= 0 ? 10 : 10 * Math.max(0, 1 - overBudget / stats.vramBudget);
+    const budgetScore = overBudget <= 0
+      ? SCORE_WEIGHTS.budget
+      : SCORE_WEIGHTS.budget * Math.max(0, 1 - overBudget / stats.vramBudget);
     const total = Math.round(deliveryScore + efficiencyScore + retentionScore + budgetScore);
     const grade = gradeFor(total);
-    const creditReward = baseReward + gradeBonus(grade) + stats.passedDeliveries * 10;
+    const creditReward = baseReward + gradeBonus(grade) + stats.passedDeliveries * PER_PASS_SETTLEMENT;
     return {
       deliveryScore: Math.round(deliveryScore),
       efficiencyScore: Math.round(efficiencyScore),
@@ -75,15 +83,15 @@ export class RoundScoreService {
 }
 
 function gradeFor(total: number): RoundGrade {
-  if (total >= 90) return "S";
-  if (total >= 75) return "A";
-  if (total >= 60) return "B";
-  if (total >= 40) return "C";
+  if (total >= GRADE_THRESHOLDS.S) return "S";
+  if (total >= GRADE_THRESHOLDS.A) return "A";
+  if (total >= GRADE_THRESHOLDS.B) return "B";
+  if (total >= GRADE_THRESHOLDS.C) return "C";
   return "D";
 }
 
 function gradeBonus(grade: RoundGrade): number {
-  return ({ S: 80, A: 50, B: 30, C: 10, D: 0 } as const)[grade];
+  return GRADE_CREDIT_BONUS[grade];
 }
 
 export function slotVramCost(moduleIds: Array<string | null>): number {

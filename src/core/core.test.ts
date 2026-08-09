@@ -727,3 +727,27 @@ describe("Prep flow helpers", () => {
     expect(activateNextRoundForPrep(progression)).toBeUndefined();
   });
 });
+
+describe("KitchenActionResult fxKind", () => {
+  it("tags pickup, insert, produce-start, and deliver without relying on message text", () => {
+    const session = new KitchenSession("r01");
+    session.tick(0.1);
+    const customer = session.getWaitingCustomers()[0]!;
+    expect(session.pickUpFromCustomer(customer.id).fxKind).toBe("pickup");
+    expect(session.interactInput().fxKind).toBe("insert");
+    expect(session.pickUpFromShelf("image-maker").fxKind).toBe("pickup");
+    expect(session.interactSlot(0).fxKind).toBe("insert");
+    expect(session.startProduce().fxKind).toBe("produce-start");
+    session.tick(3);
+    expect(session.interactOutput().fxKind).toBe("pickup");
+    const delivery = session.deliverToCustomer(customer.id);
+    expect(delivery.fxKind).toBe("deliver");
+    expect(delivery.ok).toBe(true);
+  });
+
+  it("tags failures as error fxKind", () => {
+    const session = new KitchenSession("r01");
+    expect(session.startProduce().fxKind).toBe("error");
+    expect(session.pickUpFromShelf("style-processor").fxKind).toBe("error");
+  });
+});
