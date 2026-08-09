@@ -1,0 +1,12 @@
+제목: 8월9일 소개·AI활용 PDF 최신화
+
+작업 내용:
+- 게임 소개 PDF: AI_Factory_… → Meowdel_게임소개_및_설명.pdf
+  - 16장 사진 프리뷰·CSS 폴백, 튜토리얼 X 단계, 선반∩라운드
+  - 모달 중 입력 차단, 새 게임/저장 초기화 confirm, AI활용 문서 링크
+- AI 활용 PDF: P2 구조·fxKind·economy, 2026-08-09 시기표, 소개 PDF 근거 추가
+- README·SubmissionChecklist 경로 갱신
+
+재생성:
+- python3 Docs/_tools/generate_intro.py
+- python3 Docs/_tools/generate_ai_usage.py

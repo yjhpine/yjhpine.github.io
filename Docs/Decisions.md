@@ -1,5 +1,11 @@
 # Decisions
 
+## 2026-08-09 (소개·AI활용 PDF 최신화)
+
+- 게임 소개 PDF 파일명을 `문서/Meowdel_게임소개_및_설명.pdf`로 통일 (구 `AI_Factory_…` 폐기).
+- 소개서에 16장 사진 프리뷰·튜토리얼 X 단계·선반∩라운드·모달 입력 차단·저장 확인창을 반영.
+- AI 활용 문서에 P2 구조 작업·2026-08-09 내역을 추가하고 개정일을 맞춤.
+
 ## 2026-08-09 (P2 구조 보완)
 
 - KitchenScene/UIController를 전면 재작성하지 않고 책임 모듈로 1차 추출한다 (`ActionFx`, `CustomerViews`, `StationZones`, `kitchenTypes`, `shellHtml`, `prepShopView`, `roundSummaryView`).

@@ -55,7 +55,7 @@ NAVY = colors.HexColor("#102b46")
 TEAL = colors.HexColor("#23b5c5")
 LIGHT = colors.HexColor("#f4f7fb")
 LINE = colors.HexColor("#d5dee8")
-REVISION = "2026-08-08"
+REVISION = "2026-08-09"
 
 
 def styles():
@@ -174,9 +174,10 @@ def build_story():
         bullets(
             [
                 "환경: `.cursor/environment.json` (이름: 애스프라이트 MCP), `AGENTS.md` Cloud 지침",
-                "역할: TypeScript/Phaser 구현, Vitest, 기획 PDF(`Docs/_tools/generate_*.py`), 취약점 하드닝, Meowdel 제목 변경 등",
-                "프롬프트 형태: 이슈/계획 단위 자연어 지시 (예: 맵 재배치, 준비 타임 상점, 취약점 보완 계획 구현)",
-                "산출물: 소스 커밋, PR, `작업일지/*.txt`, 기획·소개 PDF",
+                "역할: TypeScript/Phaser 구현, Vitest, 기획·소개·AI활용 PDF(`Docs/_tools/generate_*.py`), "
+                "취약점 하드닝, Meowdel 제목, P2 구조 추출(Scene/UI·fxKind·economy) 등",
+                "프롬프트 형태: 이슈/계획 단위 자연어 지시 (예: 맵 재배치, 준비 타임 상점, 취약점·P2 계획 구현)",
+                "산출물: 소스 커밋, PR, `작업일지/*.txt`, 기획·소개·AI활용 PDF",
             ]
         ),
         P("2.2 ChatGPT (이미지 생성)", "h2"),
@@ -232,9 +233,10 @@ def build_story():
                 ["기획 동기화", "기획서를 현재 구현에 맞게 재생성 / generate_plans.py · 기획서 PDF"],
                 ["시스템 구현", "크레딧·공장 업그레이드 7종, 준비 타임 상점 / ProgressionService · UI"],
                 ["맵·연출", "맵 960×580, 좌측 모듈 선반, 하단 생산 라인 / KitchenScene"],
-                ["품질·보안", "취약점 하드닝 계획대로 구현 / 선반∩라운드, 모달 입력 차단, 세이브 클램프"],
+                ["품질·보안", "취약점 하드닝 / 선반∩라운드, 모달 입력 차단, 세이브 클램프"],
+                ["구조 리팩터", "P2: ActionFx·CustomerViews·StationZones·UI 뷰 추출, fxKind, economy.ts"],
                 ["브랜딩", "게임 제목을 Meowdel로 변경 / 메뉴·HUD·PDF 표기"],
-                ["문서화", "작업일지 txt, Decisions/Progress 갱신"],
+                ["문서화", "작업일지 txt, Decisions/Progress, 소개·AI활용 PDF 최신화"],
             ],
             [32 * mm, 138 * mm],
         ),
@@ -273,7 +275,8 @@ def build_story():
                 ["2026-08-07", "Cursor Cloud + Aseprite MCP 환경, toy/cozy/UX 아트 스크립트, 소개 PDF"],
                 ["2026-08-07", "결과 프리뷰 16장 파이프라인(자리표시자)"],
                 ["2026-08-08", "ChatGPT 4×4 시트 반영·16장 분할 매핑"],
-                ["2026-08-08", "Meowdel 제목, 취약점 하드닝, 본 AI 활용 문서"],
+                ["2026-08-08", "Meowdel 제목, 취약점 하드닝, 본 AI 활용 문서 초안"],
+                ["2026-08-09", "P2 구조 보완(Scene/UI 추출·fxKind·economy), 소개·AI활용 PDF 최신화"],
             ],
             [32 * mm, 138 * mm],
         ),
@@ -299,10 +302,11 @@ def build_story():
                 ["근거", "경로"],
                 ["Cloud/MCP 지침", "AGENTS.md, .cursor/environment.json, .cursor/mcp.json"],
                 ["진행·결정", "Docs/Progress.md, Docs/Decisions.md"],
-                ["작업일지", "작업일지/8월7일 애스프라이트 MCP*.txt, 8월8일 프리뷰시트*.txt 등"],
+                ["작업일지", "작업일지/8월7일 애스프라이트 MCP*.txt, 8월8일 프리뷰시트*.txt, 8월9일 P2*.txt 등"],
                 ["ChatGPT 시트", "public/assets/art/previews/_source/, manifest.json, README.md"],
                 ["분할 스크립트", "scripts/slice-preview-sheet.py"],
                 ["MCP보내내기", "scripts/export-with-aseprite-mcp.mjs, setup-aseprite-cli.sh"],
+                ["게임 소개 PDF", "Docs/_tools/generate_intro.py → 문서/Meowdel_게임소개_및_설명.pdf"],
                 ["본 문서 생성기", "Docs/_tools/generate_ai_usage.py"],
             ],
             [36 * mm, 134 * mm],
@@ -310,7 +314,8 @@ def build_story():
         Spacer(1, 6 * mm),
         P(
             "재생성: <b>python3 Docs/_tools/generate_ai_usage.py</b> → "
-            "문서/Meowdel_개발_AI_활용_기술문서.pdf",
+            "문서/Meowdel_개발_AI_활용_기술문서.pdf · "
+            "소개: <b>python3 Docs/_tools/generate_intro.py</b>",
             "meta",
         ),
     ]
